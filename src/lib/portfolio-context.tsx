@@ -14,6 +14,13 @@ import {
   syncAllToSupabase,
   testSupabaseConnection,
 } from "./supabase";
+import {
+  changeAdminPasswordFn,
+  claimAdminPasswordFn,
+  getAdminAuthStatusFn,
+  loginAdminPasswordFn,
+  type AdminAuthStatus,
+} from "./admin-auth";
 import type {
   AchievementItem,
   CertificationItem,
@@ -27,6 +34,11 @@ import type {
 
 const LOCAL_STORAGE_DATA_KEY = "portfolio_dynamic_data_v1";
 
+export type EditableCardTarget = {
+  kind: "project" | "achievement" | "skill" | "service" | "cert" | "testimonial" | "profile";
+  id?: string;
+};
+
 interface PortfolioContextType {
   state: PortfolioDataState;
   isLoading: boolean;
@@ -35,6 +47,23 @@ interface PortfolioContextType {
   supabaseStatus: "connected" | "disconnected" | "local_only" | "error";
   statusMessage: string;
   isSupabaseConfigured: boolean;
+  // Admin Password Auth (session token kept strictly in React memory)
+  isAdminAuthenticated: boolean;
+  adminAuthStatus: AdminAuthStatus | null;
+  isAuthChecking: boolean;
+  refreshAdminAuthStatus: () => Promise<void>;
+  claimAdminPassword: (
+    password: string,
+    confirmPassword: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  loginAdmin: (password: string) => Promise<{ success: boolean; error?: string }>;
+  changeAdminPassword: (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) => Promise<{ success: boolean; error?: string }>;
+  logoutAdmin: () => void;
+  // Edit Mode & Manager Modal
   editMode: boolean;
   setEditMode: (val: boolean) => void;
   toggleEditMode: () => void;
@@ -42,30 +71,29 @@ interface PortfolioContextType {
   activeManagerTab: string;
   openManager: (tab?: string) => void;
   closeManager: () => void;
-  editingCard: {
-    kind: "project" | "achievement" | "skill" | "service" | "cert" | "testimonial" | "profile";
-    id?: string;
-  } | null;
-  setEditingCard: (
-    card: {
-      kind: "project" | "achievement" | "skill" | "service" | "cert" | "testimonial" | "profile";
-      id?: string;
-    } | null,
-  ) => void;
+  editingCard: EditableCardTarget | null;
+  setEditingCard: (card: EditableCardTarget | null) => void;
   // CRUD
   updateProfile: (profile: Partial<ProfileInfo>) => void;
   upsertProject: (project: ProjectItem) => void;
   deleteProject: (id: string) => void;
+  reorderProjects: (fromIndex: number, toIndex: number) => void;
   upsertAchievement: (achievement: AchievementItem) => void;
   deleteAchievement: (id: string) => void;
+  reorderAchievements: (fromIndex: number, toIndex: number) => void;
   upsertSkillGroup: (group: SkillGroupItem) => void;
   deleteSkillGroup: (id: string) => void;
+  reorderSkillGroups: (fromIndex: number, toIndex: number) => void;
+  reorderSkillItems: (groupId: string, fromIndex: number, toIndex: number) => void;
   upsertService: (service: ServiceItem) => void;
   deleteService: (id: string) => void;
+  reorderServices: (fromIndex: number, toIndex: number) => void;
   upsertCertification: (cert: CertificationItem) => void;
   deleteCertification: (id: string) => void;
+  reorderCertifications: (fromIndex: number, toIndex: number) => void;
   upsertTestimonial: (test: TestimonialItem) => void;
   deleteTestimonial: (id: string) => void;
+  reorderTestimonials: (fromIndex: number, toIndex: number) => void;
   // Supabase & Backups
   pushToSupabase: () => Promise<{ success: boolean; message: string }>;
   pullFromSupabase: () => Promise<{ success: boolean; message: string }>;
@@ -82,13 +110,15 @@ function getDefaultState(): PortfolioDataState {
     profile: defaultProfile,
     projects: defaultProjects.map((p) => ({
       ...p,
-      imageUrl: undefined,
+      imageUrl: p.imageUrl || undefined,
+      images: p.images || [],
       liveUrl: undefined,
       githubUrl: undefined,
     })),
     achievements: defaultAchievements.map((a) => ({
       ...a,
-      imageUrl: undefined,
+      imageUrl: a.imageUrl || undefined,
+      images: a.images || [],
     })),
     skillGroups: defaultSkillGroups.map((s, idx) => ({
       id: `skill_${idx + 1}`,
@@ -122,13 +152,16 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     "connected" | "disconnected" | "local_only" | "error"
   >("local_only");
   const [statusMessage, setStatusMessage] = useState<string>("Local reactive storage active.");
-  const [editMode, setEditMode] = useState<boolean>(false);
+  const [editMode, setEditModeState] = useState<boolean>(false);
   const [isManagerOpen, setIsManagerOpen] = useState<boolean>(false);
   const [activeManagerTab, setActiveManagerTab] = useState<string>("supabase");
-  const [editingCard, setEditingCard] = useState<{
-    kind: "project" | "achievement" | "skill" | "service" | "cert" | "testimonial" | "profile";
-    id?: string;
-  } | null>(null);
+  const [editingCard, setEditingCardState] = useState<EditableCardTarget | null>(null);
+
+  // Admin Password Auth State (token strictly kept in React state memory)
+  const [adminToken, setAdminToken] = useState<string | null>(null);
+  const [adminAuthStatus, setAdminAuthStatus] = useState<AdminAuthStatus | null>(null);
+  const [isAuthChecking, setIsAuthChecking] = useState<boolean>(false);
+  const isAdminAuthenticated = Boolean(adminToken);
 
   // Check Supabase status and load remote data if configured
   const checkSupabase = async () => {
@@ -160,7 +193,53 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
       if (stored) {
         const parsed = JSON.parse(stored) as PortfolioDataState;
         if (parsed.profile && parsed.projects) {
-          setState(parsed);
+          // Filter out dummy unsplash images if cached from previous turn
+          const isDummyUnsplash = (url?: string) =>
+            Boolean(
+              url &&
+              url.includes("images.unsplash.com") &&
+              (url.includes("1485827404703") ||
+                url.includes("1558002038") ||
+                url.includes("1551650975") ||
+                url.includes("1507146426") ||
+                url.includes("1551288049") ||
+                url.includes("1518770660") ||
+                url.includes("1567427017") ||
+                url.includes("1589829545") ||
+                url.includes("1579389083")),
+            );
+
+          const cleanedProjects = parsed.projects.map((p) => {
+            const hasDummyCover = isDummyUnsplash(p.imageUrl);
+            const cleanedImages = (p.images || []).filter((img) => {
+              const url = typeof img === "string" ? img : img.url;
+              return !isDummyUnsplash(url);
+            });
+            return {
+              ...p,
+              imageUrl: hasDummyCover ? undefined : p.imageUrl,
+              images: cleanedImages,
+            };
+          });
+
+          const cleanedAchievements = (parsed.achievements || []).map((a) => {
+            const hasDummyCover = isDummyUnsplash(a.imageUrl);
+            const cleanedImages = (a.images || []).filter((img) => {
+              const url = typeof img === "string" ? img : img.url;
+              return !isDummyUnsplash(url);
+            });
+            return {
+              ...a,
+              imageUrl: hasDummyCover ? undefined : a.imageUrl,
+              images: cleanedImages,
+            };
+          });
+
+          setState({
+            ...parsed,
+            projects: cleanedProjects,
+            achievements: cleanedAchievements,
+          });
         }
       }
     } catch (e) {
@@ -179,10 +258,48 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         try {
           const remoteData = await fetchRemotePortfolioData();
           if (remoteData && mounted) {
-            setState((prev) => ({
-              ...prev,
-              ...remoteData,
-            }));
+            setState((prev) => {
+              const mergedProjects = (remoteData.projects || prev.projects).map((rp) => {
+                const localMatch = prev.projects.find((lp) => lp.id === rp.id);
+                const images = rp.images && rp.images.length > 0 ? rp.images : localMatch?.images;
+                return {
+                  ...rp,
+                  imageUrl:
+                    rp.imageUrl ||
+                    (images && images[0]
+                      ? typeof images[0] === "string"
+                        ? images[0]
+                        : images[0].url
+                      : undefined),
+                  images,
+                };
+              });
+
+              const mergedAchievements = (remoteData.achievements || prev.achievements).map(
+                (ra) => {
+                  const localMatch = prev.achievements.find((la) => la.id === ra.id);
+                  const images = ra.images && ra.images.length > 0 ? ra.images : localMatch?.images;
+                  return {
+                    ...ra,
+                    imageUrl:
+                      ra.imageUrl ||
+                      (images && images[0]
+                        ? typeof images[0] === "string"
+                          ? images[0]
+                          : images[0].url
+                        : undefined),
+                    images,
+                  };
+                },
+              );
+
+              return {
+                ...prev,
+                ...remoteData,
+                projects: mergedProjects,
+                achievements: mergedAchievements,
+              };
+            });
           }
         } catch (err) {
           console.warn("Failed fetching from Supabase:", err);
@@ -210,27 +327,137 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     }
   }, [state, isHydrated]);
 
+  const refreshAdminAuthStatus = async () => {
+    setIsAuthChecking(true);
+    try {
+      const status = await getAdminAuthStatusFn();
+      setAdminAuthStatus(status);
+    } catch (err) {
+      console.warn("Could not fetch admin auth status:", err);
+    } finally {
+      setIsAuthChecking(false);
+    }
+  };
+
+  useEffect(() => {
+    if (isManagerOpen && !adminAuthStatus) {
+      void refreshAdminAuthStatus();
+    }
+  }, [isManagerOpen, adminAuthStatus]);
+
+  const claimAdminPassword = async (password: string, confirmPassword: string) => {
+    try {
+      const res = await claimAdminPasswordFn({ data: { password, confirmPassword } });
+      if (res.status) setAdminAuthStatus(res.status);
+      if (res.success && res.token) {
+        setAdminToken(res.token);
+        return { success: true };
+      }
+      return { success: false, error: res.error || "Failed to set admin password." };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to set admin password.";
+      return { success: false, error: msg };
+    }
+  };
+
+  const loginAdmin = async (password: string) => {
+    try {
+      const res = await loginAdminPasswordFn({ data: { password } });
+      if (res.status) setAdminAuthStatus(res.status);
+      if (res.success && res.token) {
+        setAdminToken(res.token);
+        return { success: true };
+      }
+      return { success: false, error: res.error || "Incorrect admin password." };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Sign in failed.";
+      return { success: false, error: msg };
+    }
+  };
+
+  const changeAdminPassword = async (
+    currentPassword: string,
+    newPassword: string,
+    confirmPassword: string,
+  ) => {
+    if (!adminToken) {
+      return { success: false, error: "You must be signed in to change the password." };
+    }
+    try {
+      const res = await changeAdminPasswordFn({
+        data: { token: adminToken, currentPassword, newPassword, confirmPassword },
+      });
+      if (res.status) setAdminAuthStatus(res.status);
+      if (res.success && res.token) {
+        setAdminToken(res.token);
+        return { success: true };
+      }
+      return { success: false, error: res.error || "Failed to update password." };
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : "Failed to update password.";
+      return { success: false, error: msg };
+    }
+  };
+
+  const logoutAdmin = () => {
+    setAdminToken(null);
+    setEditModeState(false);
+    setEditingCardState(null);
+  };
+
   const openManager = (tab?: string) => {
     if (tab) setActiveManagerTab(tab);
     setIsManagerOpen(true);
+    void refreshAdminAuthStatus();
   };
 
   const closeManager = () => setIsManagerOpen(false);
 
-  const toggleEditMode = () => setEditMode((prev) => !prev);
+  const setEditMode = (val: boolean) => {
+    if (val && !adminToken) return;
+    setEditModeState(val);
+  };
 
-  // Auto-sync helper if connected
+  const toggleEditMode = () => {
+    if (!adminToken) return;
+    setEditModeState((prev) => !prev);
+  };
+
+  const setEditingCard = (card: EditableCardTarget | null) => {
+    if (card !== null && !adminToken) return;
+    setEditingCardState(card);
+  };
+
+  // Immutable array reorder helper
+  const moveItem = <T,>(list: T[], fromIndex: number, toIndex: number): T[] => {
+    if (
+      fromIndex < 0 ||
+      toIndex < 0 ||
+      fromIndex >= list.length ||
+      toIndex >= list.length ||
+      fromIndex === toIndex
+    ) {
+      return list;
+    }
+    const copy = [...list];
+    const [removed] = copy.splice(fromIndex, 1);
+    copy.splice(toIndex, 0, removed);
+    return copy;
+  };
+
+  // Auto-sync helper if configured
   const tryAutoSync = (updatedState: PortfolioDataState) => {
     const config = getSupabaseConfig();
-    if (config.isConfigured && supabaseStatus === "connected") {
+    if (config.isConfigured) {
       syncAllToSupabase(updatedState).catch((err) =>
         console.warn("Background sync to Supabase failed:", err),
       );
     }
   };
 
-  // CRUD Operations
+  // CRUD & Reorder Operations (Guarded by authenticated admin session)
   const updateProfile = (profileUpdate: Partial<ProfileInfo>) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -242,14 +469,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const upsertProject = (project: ProjectItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.projects.some((p) => p.id === project.id);
-      let updated: ProjectItem[];
-      if (exists) {
-        updated = prev.projects.map((p) => (p.id === project.id ? project : p));
-      } else {
-        updated = [project, ...prev.projects];
-      }
+      const updated = exists
+        ? prev.projects.map((p) => (p.id === project.id ? project : p))
+        : [project, ...prev.projects];
       const next = { ...prev, projects: updated };
       tryAutoSync(next);
       return next;
@@ -257,6 +482,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteProject = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -267,15 +493,24 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderProjects = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.projects, fromIndex, toIndex);
+      if (updated === prev.projects) return prev;
+      const next = { ...prev, projects: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   const upsertAchievement = (achievement: AchievementItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.achievements.some((a) => a.id === achievement.id);
-      let updated: AchievementItem[];
-      if (exists) {
-        updated = prev.achievements.map((a) => (a.id === achievement.id ? achievement : a));
-      } else {
-        updated = [achievement, ...prev.achievements];
-      }
+      const updated = exists
+        ? prev.achievements.map((a) => (a.id === achievement.id ? achievement : a))
+        : [achievement, ...prev.achievements];
       const next = { ...prev, achievements: updated };
       tryAutoSync(next);
       return next;
@@ -283,6 +518,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteAchievement = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -293,15 +529,24 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderAchievements = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.achievements, fromIndex, toIndex);
+      if (updated === prev.achievements) return prev;
+      const next = { ...prev, achievements: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   const upsertSkillGroup = (group: SkillGroupItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.skillGroups.some((s) => s.id === group.id);
-      let updated: SkillGroupItem[];
-      if (exists) {
-        updated = prev.skillGroups.map((s) => (s.id === group.id ? group : s));
-      } else {
-        updated = [...prev.skillGroups, group];
-      }
+      const updated = exists
+        ? prev.skillGroups.map((s) => (s.id === group.id ? group : s))
+        : [...prev.skillGroups, group];
       const next = { ...prev, skillGroups: updated };
       tryAutoSync(next);
       return next;
@@ -309,6 +554,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteSkillGroup = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -319,15 +565,38 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderSkillGroups = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.skillGroups, fromIndex, toIndex);
+      if (updated === prev.skillGroups) return prev;
+      const next = { ...prev, skillGroups: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
+  const reorderSkillItems = (groupId: string, fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updatedGroups = prev.skillGroups.map((group) => {
+        if (group.id !== groupId) return group;
+        const nextSkills = moveItem(group.skills, fromIndex, toIndex);
+        return { ...group, skills: nextSkills };
+      });
+      const next = { ...prev, skillGroups: updatedGroups };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   const upsertService = (service: ServiceItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.services.some((s) => s.id === service.id);
-      let updated: ServiceItem[];
-      if (exists) {
-        updated = prev.services.map((s) => (s.id === service.id ? service : s));
-      } else {
-        updated = [...prev.services, service];
-      }
+      const updated = exists
+        ? prev.services.map((s) => (s.id === service.id ? service : s))
+        : [...prev.services, service];
       const next = { ...prev, services: updated };
       tryAutoSync(next);
       return next;
@@ -335,6 +604,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteService = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -345,15 +615,24 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderServices = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.services, fromIndex, toIndex);
+      if (updated === prev.services) return prev;
+      const next = { ...prev, services: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   const upsertCertification = (cert: CertificationItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.certifications.some((c) => c.id === cert.id);
-      let updated: CertificationItem[];
-      if (exists) {
-        updated = prev.certifications.map((c) => (c.id === cert.id ? cert : c));
-      } else {
-        updated = [...prev.certifications, cert];
-      }
+      const updated = exists
+        ? prev.certifications.map((c) => (c.id === cert.id ? cert : c))
+        : [...prev.certifications, cert];
       const next = { ...prev, certifications: updated };
       tryAutoSync(next);
       return next;
@@ -361,6 +640,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteCertification = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -371,15 +651,24 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderCertifications = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.certifications, fromIndex, toIndex);
+      if (updated === prev.certifications) return prev;
+      const next = { ...prev, certifications: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   const upsertTestimonial = (test: TestimonialItem) => {
+    if (!adminToken) return;
     setState((prev) => {
       const exists = prev.testimonials.some((t) => t.id === test.id);
-      let updated: TestimonialItem[];
-      if (exists) {
-        updated = prev.testimonials.map((t) => (t.id === test.id ? test : t));
-      } else {
-        updated = [...prev.testimonials, test];
-      }
+      const updated = exists
+        ? prev.testimonials.map((t) => (t.id === test.id ? test : t))
+        : [...prev.testimonials, test];
       const next = { ...prev, testimonials: updated };
       tryAutoSync(next);
       return next;
@@ -387,6 +676,7 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const deleteTestimonial = (id: string) => {
+    if (!adminToken) return;
     setState((prev) => {
       const next = {
         ...prev,
@@ -397,8 +687,22 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
     });
   };
 
+  const reorderTestimonials = (fromIndex: number, toIndex: number) => {
+    if (!adminToken) return;
+    setState((prev) => {
+      const updated = moveItem(prev.testimonials, fromIndex, toIndex);
+      if (updated === prev.testimonials) return prev;
+      const next = { ...prev, testimonials: updated };
+      tryAutoSync(next);
+      return next;
+    });
+  };
+
   // Push / Pull
   const pushToSupabase = async () => {
+    if (!adminToken) {
+      return { success: false, message: "Authentication required." };
+    }
     setIsSyncing(true);
     try {
       const res = await syncAllToSupabase(state);
@@ -416,6 +720,9 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const pullFromSupabase = async () => {
+    if (!adminToken) {
+      return { success: false, message: "Authentication required." };
+    }
     setIsSyncing(true);
     try {
       const remote = await fetchRemotePortfolioData();
@@ -438,16 +745,10 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const resetToDefaults = () => {
-    if (
-      typeof window !== "undefined" &&
-      window.confirm(
-        "Are you sure you want to reset all portfolio cards and profile data to defaults?",
-      )
-    ) {
-      const defaults = getDefaultState();
-      setState(defaults);
-      tryAutoSync(defaults);
-    }
+    if (!adminToken) return;
+    const defaults = getDefaultState();
+    setState(defaults);
+    tryAutoSync(defaults);
   };
 
   const exportBackupJson = () => {
@@ -455,6 +756,12 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
   };
 
   const importBackupJson = (jsonStr: string) => {
+    if (!adminToken) {
+      return {
+        success: false,
+        message: "Authentication required.",
+      };
+    }
     try {
       const parsed = JSON.parse(jsonStr) as PortfolioDataState;
       if (!parsed.profile || !parsed.projects) {
@@ -485,6 +792,14 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         supabaseStatus,
         statusMessage,
         isSupabaseConfigured,
+        isAdminAuthenticated,
+        adminAuthStatus,
+        isAuthChecking,
+        refreshAdminAuthStatus,
+        claimAdminPassword,
+        loginAdmin,
+        changeAdminPassword,
+        logoutAdmin,
         editMode,
         setEditMode,
         toggleEditMode,
@@ -497,16 +812,23 @@ export function PortfolioProvider({ children }: { children: ReactNode }) {
         updateProfile,
         upsertProject,
         deleteProject,
+        reorderProjects,
         upsertAchievement,
         deleteAchievement,
+        reorderAchievements,
         upsertSkillGroup,
         deleteSkillGroup,
+        reorderSkillGroups,
+        reorderSkillItems,
         upsertService,
         deleteService,
+        reorderServices,
         upsertCertification,
         deleteCertification,
+        reorderCertifications,
         upsertTestimonial,
         deleteTestimonial,
+        reorderTestimonials,
         pushToSupabase,
         pullFromSupabase,
         checkSupabase,

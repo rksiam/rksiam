@@ -14,4 +14,14 @@ describe("App routing", () => {
 
     expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
   });
+
+  it("matches direct CV section routes (/projects, /achievements) and archive routes (/all-projects, /all-achievements)", () => {
+    const router = createRouter({ routeTree, context: { queryClient: new QueryClient() } });
+
+    for (const path of ["/projects", "/achievements", "/all-projects", "/all-achievements"]) {
+      const matches = router.matchRoutes(path);
+      expect(matches.at(-1)?.routeId).not.toBe(rootRouteId);
+      expect(matches.at(-1)?.routeId).toBe(path);
+    }
+  });
 });

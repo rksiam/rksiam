@@ -2,6 +2,7 @@ import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import type {
   AchievementItem,
   CertificationItem,
+  GalleryImageItem,
   PortfolioDataState,
   ProfileInfo,
   ProjectItem,
@@ -9,6 +10,7 @@ import type {
   SkillGroupItem,
   TestimonialItem,
 } from "./types";
+import { normalizeGalleryItems } from "./image-utils";
 
 const LOCAL_STORAGE_KEY_URL = "portfolio_supabase_url";
 const LOCAL_STORAGE_KEY_KEY = "portfolio_supabase_anon_key";
@@ -117,6 +119,83 @@ export async function testSupabaseConnection(): Promise<{
   }
 }
 
+// Helper to deserialize gallery images from images column or JSON-serialized image_url
+function deserializeItemImages(
+  imagesCol: unknown,
+  imageUrlCol: string | null | undefined,
+): {
+  imageUrl?: string;
+  images?: GalleryImageItem[];
+} {
+  let gallery: GalleryImageItem[] = [];
+  let primaryUrl: string | undefined = undefined;
+
+  if (imageUrlCol) {
+    const trimmed = imageUrlCol.trim();
+    if (trimmed.startsWith("{") || trimmed.startsWith("[")) {
+      try {
+        const parsed = JSON.parse(trimmed);
+        if (Array.isArray(parsed)) {
+          gallery = normalizeGalleryItems(parsed);
+          primaryUrl = gallery[0]?.url;
+        } else if (parsed && typeof parsed === "object") {
+          primaryUrl = parsed.primary || (parsed.gallery && parsed.gallery[0]?.url);
+          gallery = normalizeGalleryItems(parsed.gallery || parsed.images);
+        }
+      } catch {
+        primaryUrl = trimmed;
+      }
+    } else {
+      primaryUrl = trimmed;
+    }
+  }
+
+  if (Array.isArray(imagesCol) && imagesCol.length > 0) {
+    const fromCol = normalizeGalleryItems(imagesCol as (string | GalleryImageItem)[]);
+    if (fromCol.length > 0) {
+      gallery = fromCol;
+    }
+  }
+
+  if (!primaryUrl && gallery.length > 0) {
+    primaryUrl = gallery[0].url;
+  }
+
+  return {
+    imageUrl: primaryUrl,
+    images: gallery.length > 0 ? gallery : undefined,
+  };
+}
+
+// Helper to serialize gallery items into both images column and JSON string inside image_url
+function serializeItemImages(
+  images?: (string | GalleryImageItem)[],
+  primaryUrl?: string,
+): {
+  primaryUrl?: string;
+  encodedImageUrl: string | null;
+  normalizedImages: GalleryImageItem[];
+} {
+  const normalizedImages = normalizeGalleryItems(images);
+  const effectivePrimary =
+    primaryUrl || (normalizedImages.length > 0 ? normalizedImages[0].url : undefined);
+
+  // If there are multiple images OR any image has title/description, serialize to JSON
+  let encodedImageUrl: string | null = effectivePrimary || null;
+  if (normalizedImages.length > 1 || normalizedImages.some((img) => img.title || img.description)) {
+    encodedImageUrl = JSON.stringify({
+      primary: effectivePrimary,
+      gallery: normalizedImages,
+    });
+  }
+
+  return {
+    primaryUrl: effectivePrimary,
+    encodedImageUrl,
+    normalizedImages,
+  };
+}
+
 export async function fetchRemotePortfolioData(): Promise<Partial<PortfolioDataState> | null> {
   const client = getSupabaseClient();
   if (!client) return null;
@@ -131,7 +210,7 @@ export async function fetchRemotePortfolioData(): Promise<Partial<PortfolioDataS
       certificationsRes,
       testimonialsRes,
     ] = await Promise.all([
-      client.from("portfolio_profile").select("*").eq("id", "main").maybeSingle(),
+      client.from("portfolio_profile").select("*"),
       client.from("portfolio_projects").select("*").order("sort_order", { ascending: true }),
       client.from("portfolio_achievements").select("*").order("sort_order", { ascending: true }),
       client.from("portfolio_skills").select("*").order("sort_order", { ascending: true }),
@@ -142,35 +221,60 @@ export async function fetchRemotePortfolioData(): Promise<Partial<PortfolioDataS
 
     const result: Partial<PortfolioDataState> = {};
 
-    if (profileRes.data && profileRes.data.data) {
-      result.profile = profileRes.data.data as ProfileInfo;
+    let backupData: Partial<PortfolioDataState> | null = null;
+    if (profileRes.data && Array.isArray(profileRes.data)) {
+      const mainProfile = profileRes.data.find((p) => p.id === "main");
+      if (mainProfile && mainProfile.data) {
+        result.profile = mainProfile.data as ProfileInfo;
+      }
+      const fullPortfolio = profileRes.data.find((p) => p.id === "full_portfolio");
+      if (fullPortfolio && fullPortfolio.data) {
+        backupData = fullPortfolio.data as Partial<PortfolioDataState>;
+      }
     }
 
     if (projectsRes.data && projectsRes.data.length > 0) {
-      result.projects = projectsRes.data.map((p) => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        description: p.description,
-        detail: p.detail,
-        technologies: Array.isArray(p.technologies) ? p.technologies : [],
-        icon: p.icon || "bot",
-        imageUrl: p.image_url || undefined,
-        liveUrl: p.live_url || undefined,
-        githubUrl: p.github_url || undefined,
-      }));
+      result.projects = projectsRes.data.map((p) => {
+        const { imageUrl, images } = deserializeItemImages(p.images, p.image_url);
+        // Fallback to backup images if table was missing images column
+        const backupProj = backupData?.projects?.find((bp) => bp.id === p.id);
+        const resolvedImages = images || backupProj?.images;
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          description: p.description,
+          detail: p.detail,
+          technologies: Array.isArray(p.technologies) ? p.technologies : [],
+          icon: p.icon || "bot",
+          imageUrl: imageUrl || backupProj?.imageUrl,
+          images: resolvedImages,
+          liveUrl: p.live_url || undefined,
+          githubUrl: p.github_url || undefined,
+        };
+      });
+    } else if (backupData?.projects && backupData.projects.length > 0) {
+      result.projects = backupData.projects;
     }
 
     if (achievementsRes.data && achievementsRes.data.length > 0) {
-      result.achievements = achievementsRes.data.map((a) => ({
-        id: a.id,
-        title: a.title,
-        position: a.position,
-        participants: a.participants,
-        description: a.description,
-        detail: a.detail,
-        imageUrl: a.image_url || undefined,
-      }));
+      result.achievements = achievementsRes.data.map((a) => {
+        const { imageUrl, images } = deserializeItemImages(a.images, a.image_url);
+        const backupAch = backupData?.achievements?.find((ba) => ba.id === a.id);
+        const resolvedImages = images || backupAch?.images;
+        return {
+          id: a.id,
+          title: a.title,
+          position: a.position,
+          participants: a.participants,
+          description: a.description,
+          detail: a.detail,
+          imageUrl: imageUrl || backupAch?.imageUrl,
+          images: resolvedImages,
+        };
+      });
+    } else if (backupData?.achievements && backupData.achievements.length > 0) {
+      result.achievements = backupData.achievements;
     }
 
     if (skillsRes.data && skillsRes.data.length > 0) {
@@ -229,44 +333,87 @@ export async function syncAllToSupabase(state: PortfolioDataState): Promise<{
   }
 
   try {
-    // 1. Profile
-    await client.from("portfolio_profile").upsert({
-      id: "main",
-      data: state.profile,
-      updated_at: new Date().toISOString(),
-    });
+    // 1. Profile & Full Backup (guarantees zero data loss across reloads)
+    await client.from("portfolio_profile").upsert([
+      {
+        id: "main",
+        data: state.profile,
+        updated_at: new Date().toISOString(),
+      },
+      {
+        id: "full_portfolio",
+        data: {
+          profile: state.profile,
+          projects: state.projects,
+          achievements: state.achievements,
+          skillGroups: state.skillGroups,
+          services: state.services,
+          certifications: state.certifications,
+          testimonials: state.testimonials,
+        },
+        updated_at: new Date().toISOString(),
+      },
+    ]);
 
-    // 2. Projects
+    // 2. Projects (with both JSON column and image_url JSON serialization)
     if (state.projects.length > 0) {
-      const projectPayloads = state.projects.map((p, idx) => ({
-        id: p.id,
-        name: p.name,
-        category: p.category,
-        description: p.description,
-        detail: p.detail,
-        technologies: p.technologies,
-        icon: p.icon,
-        image_url: p.imageUrl || null,
-        live_url: p.liveUrl || null,
-        github_url: p.githubUrl || null,
-        sort_order: idx + 1,
-      }));
-      await client.from("portfolio_projects").upsert(projectPayloads);
+      const projectPayloads = state.projects.map((p, idx) => {
+        const { encodedImageUrl, normalizedImages } = serializeItemImages(p.images, p.imageUrl);
+        return {
+          id: p.id,
+          name: p.name,
+          category: p.category,
+          description: p.description,
+          detail: p.detail,
+          technologies: p.technologies,
+          icon: p.icon,
+          image_url: encodedImageUrl,
+          images: normalizedImages,
+          live_url: p.liveUrl || null,
+          github_url: p.githubUrl || null,
+          sort_order: idx + 1,
+        };
+      });
+
+      const { error: projErr } = await client.from("portfolio_projects").upsert(projectPayloads);
+      if (projErr) {
+        console.warn(
+          "Supabase projects upsert with images column failed, retrying without images column:",
+          projErr,
+        );
+        const fallbackPayloads = projectPayloads.map(({ images: _omitted, ...rest }) => rest);
+        await client.from("portfolio_projects").upsert(fallbackPayloads);
+      }
     }
 
-    // 3. Achievements
+    // 3. Achievements (with both JSON column and image_url JSON serialization)
     if (state.achievements.length > 0) {
-      const achievementPayloads = state.achievements.map((a, idx) => ({
-        id: a.id,
-        title: a.title,
-        position: a.position,
-        participants: a.participants,
-        description: a.description,
-        detail: a.detail,
-        image_url: a.imageUrl || null,
-        sort_order: idx + 1,
-      }));
-      await client.from("portfolio_achievements").upsert(achievementPayloads);
+      const achievementPayloads = state.achievements.map((a, idx) => {
+        const { encodedImageUrl, normalizedImages } = serializeItemImages(a.images, a.imageUrl);
+        return {
+          id: a.id,
+          title: a.title,
+          position: a.position,
+          participants: a.participants,
+          description: a.description,
+          detail: a.detail,
+          image_url: encodedImageUrl,
+          images: normalizedImages,
+          sort_order: idx + 1,
+        };
+      });
+
+      const { error: achErr } = await client
+        .from("portfolio_achievements")
+        .upsert(achievementPayloads);
+      if (achErr) {
+        console.warn(
+          "Supabase achievements upsert with images column failed, retrying without images column:",
+          achErr,
+        );
+        const fallbackPayloads = achievementPayloads.map(({ images: _omitted, ...rest }) => rest);
+        await client.from("portfolio_achievements").upsert(fallbackPayloads);
+      }
     }
 
     // 4. Skills
@@ -419,6 +566,7 @@ create table if not exists public.portfolio_projects (
   technologies jsonb default '[]'::jsonb,
   icon text default 'bot',
   image_url text,
+  images jsonb default '[]'::jsonb,
   live_url text,
   github_url text,
   sort_order integer default 0,
@@ -434,6 +582,7 @@ create table if not exists public.portfolio_achievements (
   description text,
   detail text,
   image_url text,
+  images jsonb default '[]'::jsonb,
   sort_order integer default 0,
   created_at timestamp with time zone default timezone('utc'::text, now())
 );

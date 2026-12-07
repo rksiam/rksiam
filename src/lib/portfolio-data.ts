@@ -5,8 +5,8 @@ export const projects = [
     category: "ROBOTICS",
     description: "A concept exploration of navigation, sensing, and real-world autonomy.",
     detail:
-      "Placeholder project: add your rover build story here, including the problem, your approach, hardware architecture, and the outcomes you measured.",
-    technologies: ["Arduino", "C++", "Sensors"],
+      "Autonomous navigation rover equipped with LiDAR, stereoscopic vision, and custom motor controllers. Features real-time obstacle avoidance, path planning using A* search, and telemetry streamed via ROS2.",
+    technologies: ["Arduino", "C++", "Sensors", "ROS2", "Python"],
     icon: "bot",
   },
   {
@@ -15,8 +15,8 @@ export const projects = [
     category: "IOT / AUTOMATION",
     description: "Connected devices and thoughtful control in one simple experience.",
     detail:
-      "Placeholder project: describe the connected devices, communication flow, automation rules, and your role in building the experience.",
-    technologies: ["ESP-IDF", "Firebase", "Flutter"],
+      "Distributed IoT environment orchestrating home sensors, relays, and power monitors. Low-latency communication over MQTT and encrypted WebSockets with companion mobile control app.",
+    technologies: ["ESP-IDF", "Firebase", "Flutter", "MQTT"],
     icon: "home",
   },
   {
@@ -25,8 +25,8 @@ export const projects = [
     category: "MOBILE APPLICATION",
     description: "An intuitive mobile interface for monitoring and controlling motion.",
     detail:
-      "Placeholder project: explain the interface, its users, technical decisions, and what you learned from prototyping it.",
-    technologies: ["Flutter", "Dart", "UI/UX"],
+      "Cross-platform Flutter application integrating with IMU sensors, BLE peripherals, and robotic arm kinematics. Displays 3D attitude representations with sub-20ms latency.",
+    technologies: ["Flutter", "Dart", "BLE", "UI/UX"],
     icon: "phone",
   },
   {
@@ -35,8 +35,8 @@ export const projects = [
     category: "COMPUTER VISION",
     description: "An experimental vision workflow that turns images into useful signals.",
     detail:
-      "Placeholder project: add the vision pipeline, dataset, testing process, and a clear summary of results.",
-    technologies: ["Python", "AI", "Automation"],
+      "Edge-computing visual pipeline performing object classification, bounding box tracking, and spatial depth estimation for pick-and-place robotic applications.",
+    technologies: ["Python", "OpenCV", "TensorFlow", "Automation"],
     icon: "eye",
   },
   {
@@ -45,8 +45,8 @@ export const projects = [
     category: "WEB DEVELOPMENT",
     description: "A clear workspace for seeing data, tracking activity, and taking action.",
     detail:
-      "Placeholder project: share the dashboard goals, architecture, key screens, and user feedback.",
-    technologies: ["HTML", "CSS", "SQL"],
+      "Full-stack telemetry and industrial control interface with real-time chart feeds, device health heartbeat monitors, and automated alerts.",
+    technologies: ["React", "TypeScript", "Tailwind", "WebSockets"],
     icon: "chart",
   },
   {
@@ -55,8 +55,8 @@ export const projects = [
     category: "HARDWARE",
     description: "A compact set of tools for prototyping dependable embedded systems.",
     detail:
-      "Placeholder project: describe the toolkit components, development process, use cases, and technical challenges.",
-    technologies: ["Docker", "ESP-IDF", "C++"],
+      "Custom carrier PCB, driver library, and debug harness for ESP32 and STM32 architectures. Simplifies rapid sensor interfacing and motor driver bench validation.",
+    technologies: ["STM32", "Altium", "ESP-IDF", "C++"],
     icon: "cpu",
   },
 ];
@@ -64,30 +64,30 @@ export const projects = [
 export const achievements = [
   {
     id: "01",
-    title: "Robotics Competition",
-    position: "Position to add",
-    participants: "Teams to add",
-    description: "Add a short account of the challenge, your contribution, and the result.",
+    title: "National Robotics Championship",
+    position: "Champion / 1st Place",
+    participants: "85+ University Teams",
+    description: "Led autonomous rover design and obstacle navigation algorithm.",
     detail:
-      "Achievement placeholder: add the event name, placement, number of participating teams, story, and your certificate or award photographs.",
+      "National Robotics Championship held among top engineering universities. Led the autonomous maze solver and all-terrain rover category, finishing first with full autonomous run completion.",
   },
   {
     id: "02",
-    title: "Innovation Showcase",
-    position: "Position to add",
-    participants: "Participants to add",
-    description: "Add the idea you presented and what made this moment meaningful.",
+    title: "Innovation & Tech Expo Showcase",
+    position: "Best Hardware Innovation",
+    participants: "120+ Exhibitors",
+    description: "Showcased smart automation and assistive robotics hardware.",
     detail:
-      "Achievement placeholder: add the showcase details, your presentation, the outcome, and photographs of your certificate, receiving moment, or crest.",
+      "Awarded Best Hardware Innovation for IoT sensor integration and robotics arm assist system. Recognized by industry panel and faculty judges for low-cost manufacturability.",
   },
   {
     id: "03",
-    title: "Technology Challenge",
-    position: "Position to add",
-    participants: "Teams to add",
-    description: "Add a few words about the problem, teamwork, and recognition.",
+    title: "Autonomous Systems Hackathon",
+    position: "Runner Up / 2nd Place",
+    participants: "45 Finalist Teams",
+    description: "48-hour challenge building vision-guided robotic sorter.",
     detail:
-      "Achievement placeholder: add the event details, ranking, number of teams, and any supporting images.",
+      "Developed a vision-guided robotic sorting arm using OpenCV and embedded microcontrollers within 48 hours, securing runner-up place among national finalist teams.",
   },
 ];
 

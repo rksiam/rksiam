@@ -23,6 +23,14 @@ export interface ProfileInfo {
   };
 }
 
+export interface GalleryImageItem {
+  url: string;
+  title?: string;
+  description?: string;
+}
+
+export type GalleryEntry = string | GalleryImageItem;
+
 export interface ProjectItem {
   id: string;
   name: string;
@@ -32,6 +40,7 @@ export interface ProjectItem {
   technologies: string[];
   icon: string;
   imageUrl?: string;
+  images?: GalleryEntry[];
   liveUrl?: string;
   githubUrl?: string;
 }
@@ -44,6 +53,7 @@ export interface AchievementItem {
   description: string;
   detail: string;
   imageUrl?: string;
+  images?: GalleryEntry[];
 }
 
 export interface SkillEntry {

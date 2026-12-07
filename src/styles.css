@@ -522,9 +522,10 @@
   line-height: 1.3;
   font-weight: 600;
   max-width: 610px;
+  color: var(--highlight);
 }
 .about-lead span {
-  color: var(--highlight-dark);
+  color: var(--highlight);
 }
 .about-profile {
   display: flex;
@@ -596,6 +597,7 @@
   gap: 16px;
 }
 .skill-card {
+  position: relative;
   background: var(--surface);
   border: 1px solid var(--line);
   border-radius: 6px;
@@ -685,10 +687,13 @@
     box-shadow 0.25s;
   min-width: 0;
 }
+/* ==========================================================================
+   PROJECT CARD PLACEHOLDER: Adjust min-height below to change placeholder height
+   ========================================================================== */
 .placeholder-art {
   position: relative;
   overflow: hidden;
-  min-height: 224px;
+  min-height: 250px; /* <--- ADJUST THIS HEIGHT (default was 224px) */
   background: oklch(0.27 0.034 238);
   color: oklch(0.93 0.018 225);
   display: flex;
@@ -769,6 +774,11 @@
   line-height: 1.7;
   margin-top: 9px;
   min-height: 44px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 .chip-row {
   display: flex;
@@ -809,8 +819,11 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 22px;
 }
+/* ==========================================================================
+   ACHIEVEMENT CARD PLACEHOLDER: Adjust min-height below to change award placeholder height
+   ========================================================================== */
 .award-art {
-  min-height: 190px;
+  min-height: 300px; /* <--- ADJUST THIS HEIGHT (default was 190px) */
   background: oklch(0.29 0.029 235);
 }
 .achievement-card:nth-child(2) .award-art {
@@ -996,6 +1009,7 @@
   color: var(--highlight-dark);
 }
 .testimonial-card {
+  position: relative;
   border: 1px solid var(--line);
   background: var(--surface);
   border-radius: 5px;
@@ -1074,7 +1088,8 @@
   margin-top: 34px;
   flex-wrap: wrap;
 }
-.contact-social button {
+.contact-social button,
+.contact-social a {
   color: oklch(0.9 0 0);
   border-color: oklch(1 0 0 / 25%);
   background: transparent;
@@ -1541,9 +1556,9 @@
   --line: oklch(0.85 0.013 250 / 20%);
   --highlight: oklch(0.79 0.15 65);
   --highlight-dark: oklch(0.79 0.15 65);
-  --glass-face: oklch(0.91 0.01 250 / 7%);
-  --glass-edge: oklch(0.96 0.005 250 / 24%);
-  --glass-hover: oklch(0.96 0.005 250 / 13%);
+  --glass-face: oklch(0.18 0.016 250 / 46%);
+  --glass-edge: oklch(0.96 0.005 250 / 20%);
+  --glass-hover: oklch(0.23 0.02 250 / 68%);
   --particle-base: oklch(0.13 0.014 252);
   position: relative;
   isolation: isolate;
@@ -1568,15 +1583,15 @@
   --line: oklch(0.34 0.02 250 / 22%);
   --highlight: oklch(0.76 0.16 60);
   --highlight-dark: oklch(0.48 0.13 55);
-  --glass-face: oklch(1 0 0 / 54%);
-  --glass-edge: oklch(0.33 0.02 250 / 25%);
-  --glass-hover: oklch(1 0 0 / 78%);
+  --glass-face: oklch(1 0 0 / 52%);
+  --glass-edge: oklch(0.33 0.02 250 / 22%);
+  --glass-hover: oklch(1 0 0 / 75%);
   --particle-base: oklch(0.975 0.006 240);
 }
 .particle-field {
   position: fixed;
   inset: 0;
-  z-index: 2;
+  z-index: 0;
   pointer-events: none;
 }
 .portfolio main,
@@ -1632,14 +1647,16 @@
 .portfolio .service-item,
 .portfolio .contact-form {
   background: var(--glass-face);
-  border: 2px solid var(--glass-edge);
-  border-radius: 0;
-  backdrop-filter: blur(18px) saturate(115%);
-  box-shadow: inset 0 1px 0 oklch(1 0 0 / 5%);
+  backdrop-filter: blur(16px) saturate(120%);
+  -webkit-backdrop-filter: blur(16px) saturate(120%);
+  position: relative;
+  z-index: 10;
+  box-shadow: 0 4px 20px oklch(0 0 0 / 10%);
   transition:
     background 0.25s ease,
     border-color 0.25s ease,
-    transform 0.25s ease;
+    transform 0.25s ease,
+    box-shadow 0.25s ease;
 }
 .portfolio .skill-card:hover,
 .portfolio .project-card:hover,
@@ -1649,30 +1666,27 @@
 .portfolio .service-item:hover {
   background: var(--glass-hover);
   border-color: var(--highlight);
-  box-shadow: none;
+  box-shadow: 0 10px 30px oklch(0 0 0 / 18%);
   transform: translateY(-2px);
-}
-.portfolio .services-grid {
-  border: 0;
-  gap: 16px;
 }
 .portfolio .service-item {
   min-height: 232px;
 }
 .portfolio .icon-tile,
-.portfolio .cert-icon,
-.portfolio .about-tags span,
-.portfolio .chip-row span {
+.portfolio .cert-icon {
   background: var(--glass-face);
-  border: 1px solid var(--glass-edge);
-  border-radius: 0;
+  position: relative;
+  z-index: 2;
 }
 .portfolio .placeholder-art,
 .portfolio .placeholder-art.art-1,
 .portfolio .placeholder-art.art-2,
 .portfolio .achievement-card:nth-child(2) .award-art,
 .portfolio .achievement-card:nth-child(3) .award-art {
-  background: oklch(0.24 0.023 238 / 65%);
+  background: oklch(0.24 0.023 238);
+  opacity: 1;
+  position: relative;
+  z-index: 2;
 }
 .portfolio .placeholder-art::after {
   display: none;
@@ -1693,6 +1707,7 @@
 .portfolio .project-actions button,
 .portfolio .achievement-body button,
 .portfolio .contact-social button,
+.portfolio .contact-social a,
 .portfolio .footer-bottom button {
   background: var(--glass-face);
   color: var(--ink);
@@ -1719,6 +1734,13 @@
 .portfolio .footer-bottom button:hover {
   background: var(--glass-hover);
   color: var(--ink);
+  transform: translateY(-1px);
+}
+.portfolio .contact-social a:hover,
+.portfolio .contact-social button:not(:disabled):hover {
+  background: var(--glass-hover);
+  color: var(--highlight-dark);
+  border-color: var(--highlight-dark);
   transform: translateY(-1px);
 }
 .portfolio .project-actions button,
@@ -1759,7 +1781,8 @@
 .portfolio .contact-form textarea::placeholder {
   color: var(--ink-soft);
 }
-.portfolio .contact-social button {
+.portfolio .contact-social button,
+.portfolio .contact-social a {
   color: var(--ink);
 }
 .portfolio .mobile-nav {
@@ -1825,44 +1848,26 @@
   overflow: hidden;
   position: relative;
   border-bottom: 1px solid var(--line);
+  background: #090d16;
+  opacity: 1;
+  z-index: 2;
 }
+/* ==========================================================================
+   MAIN GRID COVER IMAGE HEIGHT: Adjust height below to change card photo height
+   ========================================================================== */
 .project-cover-image img,
 .achievement-cover-image img {
   width: 100%;
-  height: 200px;
+  height: 300px; /* <--- ADJUST THIS HEIGHT (default was 200px) */
   object-fit: cover;
   transition: transform 0.4s ease;
+  opacity: 1;
+  position: relative;
+  z-index: 2;
 }
 .project-card:hover .project-cover-image img,
 .achievement-card:hover .achievement-cover-image img {
   transform: scale(1.04);
-}
-.floating-admin-bar {
-  position: fixed;
-  bottom: 24px;
-  right: 24px;
-  z-index: 50;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  background: var(--surface);
-  border: 1px solid var(--line);
-  box-shadow: 0 10px 30px oklch(0 0 0 / 22%);
-  border-radius: 9999px;
-  padding: 6px 12px 6px 16px;
-  backdrop-filter: blur(12px);
-  transition:
-    transform 0.2s ease,
-    box-shadow 0.2s ease;
-}
-.floating-admin-bar:hover {
-  transform: translateY(-2px);
-}
-.floating-admin-bar .status-indicator {
-  display: inline-block;
-  width: 8px;
-  height: 8px;
-  border-radius: 50%;
 }
 .card-edit-btn {
   position: absolute;
@@ -1885,4 +1890,732 @@
 }
 .card-edit-btn:hover {
   background: var(--surface-alt);
+}
+.card-edit-btn-numbered {
+  top: 24px;
+  right: 54px;
+}
+
+/* ==========================================================================
+   SECTION HEADER WITH RIGHT-ALIGNED INTERACTIVE FILTERS
+   ========================================================================== */
+.section-title-wrap {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 16px;
+  margin-bottom: 34px;
+}
+
+.section-title-wrap .section-heading {
+  margin-bottom: 0;
+  max-width: 600px;
+}
+
+.section-filter-bar {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  flex-wrap: wrap;
+  padding: 4px;
+  background: oklch(0.12 0.015 250 / 85%);
+  border: 1px solid var(--line);
+  border-radius: 6px;
+}
+
+.filter-tab-btn {
+  background: transparent;
+  color: var(--ink-soft);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.04em;
+  padding: 6px 12px;
+  border-radius: 4px;
+  border: 1px solid transparent;
+  cursor: pointer;
+  transition: all 0.18s ease;
+  user-select: none;
+  white-space: nowrap;
+}
+
+.filter-tab-btn:hover {
+  color: var(--ink);
+  background: oklch(1 1 1 / 6%);
+}
+
+.filter-tab-btn.active {
+  background: var(--surface);
+  color: var(--highlight);
+  border-color: var(--line);
+  box-shadow: 0 1px 4px oklch(0 0 0 / 25%);
+}
+
+/* ==========================================================================
+   DETAIL MODAL RESPONSIVE 2-COLUMN GALLERY GRID & BLUR-EXPAND OVERLAYS
+   ========================================================================== */
+.detail-gallery-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+  margin: 18px 0;
+}
+
+@media (max-width: 640px) {
+  .detail-gallery-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.gallery-card-item {
+  position: relative;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--surface);
+  aspect-ratio: 16 / 10;
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease,
+    box-shadow 0.25s ease;
+}
+
+.gallery-card-item:hover {
+  border-color: var(--highlight);
+  box-shadow: 0 10px 24px -6px oklch(0 0 0 / 35%);
+}
+
+.gallery-card-item .image-click-area {
+  position: absolute;
+  inset: 0;
+  cursor: pointer;
+}
+
+.gallery-card-badge {
+  position: absolute;
+  top: 8px;
+  left: 8px;
+  z-index: 15;
+  background: oklch(0.12 0.015 250 / 80%);
+  color: oklch(0.92 0.01 240);
+  backdrop-filter: blur(8px);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  padding: 3px 8px;
+  border-radius: 4px;
+  border: 1px solid oklch(1 1 1 / 10%);
+  pointer-events: none;
+}
+
+.gallery-card-expand-hint {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  z-index: 15;
+  background: oklch(0.12 0.015 250 / 80%);
+  color: oklch(0.92 0.01 240);
+  backdrop-filter: blur(8px);
+  padding: 5px;
+  border-radius: 6px;
+  border: 1px solid oklch(1 1 1 / 12%);
+  opacity: 0;
+  transform: scale(0.9);
+  transition:
+    opacity 0.2s ease,
+    transform 0.2s ease;
+  pointer-events: none;
+}
+
+.gallery-card-item:hover .gallery-card-expand-hint {
+  opacity: 1;
+  transform: scale(1);
+}
+
+/* Description Overlay - Retracted and Expanded states */
+.gallery-card-desc-overlay {
+  transition: all 0.2s ease;
+  user-select: none;
+}
+
+.gallery-card-desc-overlay.is-retracted {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 20;
+  background: linear-gradient(
+    to top,
+    oklch(0.08 0.015 250 / 96%) 0%,
+    oklch(0.08 0.015 250 / 80%) 65%,
+    transparent 100%
+  );
+  padding: 24px 12px 10px;
+  cursor: pointer;
+}
+
+.gallery-card-desc-overlay.is-expanded {
+  position: absolute;
+  inset: 0;
+  z-index: 25;
+  background: oklch(0.06 0.012 250 / 92%);
+  backdrop-filter: blur(16px);
+  -webkit-backdrop-filter: blur(16px);
+  padding: 14px 16px;
+  cursor: pointer;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  animation: fadeIn 0.18s ease-out;
+}
+
+.gallery-card-desc-clamped {
+  color: oklch(0.92 0.01 240);
+  font-size: 11px;
+  line-height: 16px;
+  max-height: 32px;
+  overflow: hidden;
+  display: block;
+}
+
+.gallery-desc-spacer {
+  float: right;
+  width: 0;
+  height: 16px;
+}
+
+.gallery-see-more-btn {
+  float: right;
+  clear: right;
+  height: 16px;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 6px;
+  color: var(--highlight);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+.lightbox-desc-clamped {
+  font-size: 13px;
+  line-height: 20px;
+  max-height: 40px;
+  overflow: hidden;
+  display: block;
+  text-align: left;
+}
+
+.lightbox-desc-spacer {
+  float: right;
+  width: 0;
+  height: 20px;
+}
+
+.lightbox-see-more-inline {
+  float: right;
+  clear: right;
+  height: 20px;
+  display: inline-flex;
+  align-items: center;
+  padding-left: 6px;
+  white-space: nowrap;
+}
+
+.gallery-expanded-text {
+  color: oklch(0.96 0.005 240);
+  font-size: 12px;
+  line-height: 1.55;
+  flex: 1;
+}
+
+.gallery-see-less-btn {
+  color: var(--highlight);
+  font-size: 11px;
+  font-weight: 700;
+}
+
+/* Decoy Download Protection */
+.protected-image-container {
+  position: relative;
+  overflow: hidden;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.protected-image-container img.real-view {
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-drag: none;
+}
+
+.protected-image-container img.decoy-overlay {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+  cursor: pointer;
+  user-select: none;
+  -webkit-user-drag: none;
+  z-index: 10;
+}
+
+/* Fullscreen Lightbox - Always in front of Radix Dialogs */
+.fullscreen-lightbox-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 99999;
+  background: oklch(0.06 0.012 250 / 92%);
+  backdrop-filter: blur(20px);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  user-select: none;
+  animation: lightboxFadeIn 0.2s ease-out;
+}
+
+@keyframes lightboxFadeIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.lightbox-topbar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 64px;
+  padding: 0 24px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  z-index: 40;
+  background: linear-gradient(to bottom, oklch(0 0 0 / 60%), transparent);
+}
+
+.lightbox-title-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.lightbox-title {
+  color: oklch(0.98 0 0);
+  font-size: 15px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.lightbox-counter {
+  background: oklch(1 1 1 / 12%);
+  color: oklch(0.9 0 0);
+  padding: 2px 8px;
+  border-radius: 9999px;
+  font-size: 11px;
+  font-mono: true;
+  font-weight: 600;
+}
+
+.lightbox-close-btn {
+  background: oklch(1 1 1 / 10%);
+  color: oklch(1 1 1);
+  border: 1px solid oklch(1 1 1 / 15%);
+  border-radius: 9999px;
+  width: 38px;
+  height: 38px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.2s,
+    transform 0.2s;
+}
+
+.lightbox-close-btn:hover {
+  background: oklch(1 1 1 / 20%);
+  transform: scale(1.05);
+}
+
+.lightbox-main-stage {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 70px 80px 75px;
+}
+
+@media (max-width: 640px) {
+  .lightbox-main-stage {
+    padding: 70px 16px 70px;
+  }
+}
+
+.lightbox-image-wrap {
+  position: relative;
+  max-width: 100%;
+  max-height: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.lightbox-nav-btn {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+  z-index: 45;
+  background: oklch(0.12 0.015 250 / 85%);
+  color: oklch(0.96 0 0);
+  border: 1px solid oklch(1 1 1 / 20%);
+  border-radius: 9999px;
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  backdrop-filter: blur(8px);
+  transition:
+    background 0.2s,
+    transform 0.2s,
+    border-color 0.2s;
+}
+
+.lightbox-nav-btn:hover {
+  background: var(--highlight);
+  color: var(--deep);
+  border-color: var(--highlight);
+  transform: translateY(-50%) scale(1.08);
+}
+
+.lightbox-nav-btn.prev {
+  left: 20px;
+}
+
+.lightbox-nav-btn.next {
+  right: 20px;
+}
+
+@media (max-width: 640px) {
+  .lightbox-nav-btn {
+    width: 38px;
+    height: 38px;
+  }
+  .lightbox-nav-btn.prev {
+    left: 8px;
+  }
+  .lightbox-nav-btn.next {
+    right: 8px;
+  }
+}
+
+.lightbox-caption-bar {
+  position: absolute;
+  bottom: 0;
+  left: 0;
+  right: 0;
+  z-index: 40;
+  background: linear-gradient(to top, oklch(0.05 0.01 250 / 95%), transparent);
+  padding: 24px 30px 18px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  pointer-events: none;
+}
+
+.lightbox-caption-title {
+  color: var(--highlight);
+  font-size: 14px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+}
+
+.lightbox-caption-desc {
+  color: oklch(0.9 0.008 240);
+  font-size: 12px;
+  max-width: 680px;
+  line-height: 1.45;
+  margin-top: 3px;
+}
+
+/* ==========================================================================
+   9TH OVERFLOW MOSAIC CARD ("Other projects" / "Other achievements")
+   ========================================================================== */
+.overflow-mosaic-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  cursor: pointer;
+  min-height: 100%;
+}
+
+.overflow-card-header {
+  padding: 25px 25px 16px;
+}
+
+.overflow-card-meta {
+  display: flex;
+  justify-content: space-between;
+  font-size: 10px;
+  color: var(--highlight-dark);
+  letter-spacing: 0.1em;
+  font-weight: 800;
+}
+
+.overflow-card-meta span:last-child {
+  color: var(--ink-soft);
+}
+
+.overflow-card-header h3 {
+  font:
+    700 23px "Space Grotesk",
+    sans-serif;
+  letter-spacing: -0.03em;
+  margin-top: 12px;
+}
+
+.overflow-mosaic-frame {
+  position: relative;
+  flex: 1;
+  min-height: 280px;
+  margin: 0 25px;
+  border-radius: 5px;
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: oklch(0.11 0.015 250 / 85%);
+}
+
+.portfolio.theme-light .overflow-mosaic-frame {
+  background: oklch(0.92 0.01 245 / 85%);
+}
+
+.overflow-mosaic-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  grid-template-rows: repeat(2, 1fr);
+  gap: 6px;
+  padding: 6px;
+  width: 100%;
+  height: 100%;
+  min-height: 280px;
+}
+
+.overflow-mosaic-tile {
+  position: relative;
+  overflow: hidden;
+  border-radius: 4px;
+  background: oklch(0.16 0.02 250);
+  border: 1px solid oklch(1 1 1 / 8%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.portfolio.theme-light .overflow-mosaic-tile {
+  background: oklch(0.88 0.015 245);
+  border-color: oklch(0.2 0.02 250 / 10%);
+}
+
+.overflow-mosaic-tile.is-placeholder {
+  color: var(--ink-soft);
+  opacity: 0.45;
+  border-style: dashed;
+}
+
+.overflow-mosaic-img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0.62;
+  filter: blur(0.6px) saturate(0.85);
+  transition:
+    transform 0.45s ease,
+    opacity 0.3s ease,
+    filter 0.3s ease;
+}
+
+.overflow-mosaic-card:hover .overflow-mosaic-img {
+  transform: scale(1.06);
+  opacity: 0.78;
+  filter: blur(0px) saturate(1);
+}
+
+.overflow-mosaic-fallback {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 8px;
+  text-align: center;
+  color: var(--ink-soft);
+  opacity: 0.68;
+}
+
+.overflow-mosaic-fallback span {
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  line-height: 1.2;
+}
+
+.overflow-mosaic-veil {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background:
+    radial-gradient(
+      circle at center,
+      oklch(0.1 0.015 250 / 28%) 0%,
+      oklch(0.08 0.015 250 / 82%) 100%
+    ),
+    linear-gradient(
+      to top,
+      oklch(0.08 0.015 250 / 88%) 0%,
+      transparent 45%,
+      oklch(0.08 0.015 250 / 55%) 100%
+    );
+  backdrop-filter: blur(1px);
+  transition: opacity 0.25s ease;
+}
+
+.portfolio.theme-light .overflow-mosaic-veil {
+  background:
+    radial-gradient(
+      circle at center,
+      oklch(0.96 0.006 240 / 22%) 0%,
+      oklch(0.95 0.008 240 / 78%) 100%
+    ),
+    linear-gradient(
+      to top,
+      oklch(0.96 0.006 240 / 85%) 0%,
+      transparent 45%,
+      oklch(0.96 0.006 240 / 50%) 100%
+    );
+}
+
+.overflow-veil-hint {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  text-align: center;
+  padding: 12px 18px;
+  border-radius: 6px;
+  background: oklch(0.12 0.015 250 / 72%);
+  border: 1px solid oklch(1 1 1 / 14%);
+  backdrop-filter: blur(8px);
+  color: oklch(0.97 0.005 240);
+  transition:
+    transform 0.25s ease,
+    border-color 0.25s ease;
+}
+
+.portfolio.theme-light .overflow-veil-hint {
+  background: oklch(1 0 0 / 82%);
+  border-color: oklch(0.3 0.02 250 / 16%);
+  color: var(--ink);
+}
+
+.overflow-mosaic-card:hover .overflow-veil-hint {
+  transform: scale(1.04);
+  border-color: var(--highlight);
+}
+
+.overflow-veil-hint span {
+  font-family: "Space Grotesk", sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1;
+  color: var(--highlight);
+}
+
+.overflow-veil-hint small {
+  margin-top: 4px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  opacity: 0.85;
+}
+
+.overflow-card-footer {
+  margin: 18px 25px 25px;
+  border-top: 1px solid var(--line);
+  padding-top: 14px;
+}
+
+.overflow-footer-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--ink);
+  transition: color 0.2s ease;
+}
+
+.overflow-mosaic-card:hover .overflow-footer-cta {
+  color: var(--highlight);
+}
+
+/* ==========================================================================
+   FULL ARCHIVE PAGES (/all-projects & /all-achievements)
+   ========================================================================== */
+.archive-page-section {
+  padding-top: 132px;
+  min-height: calc(100vh - 220px);
+}
+
+.archive-top-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.archive-back-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  color: var(--ink-soft);
+  padding: 7px 14px;
+  border-radius: 6px;
+  border: 1px solid var(--line);
+  background: var(--glass-face);
+  backdrop-filter: blur(12px);
+  transition:
+    color 0.2s ease,
+    border-color 0.2s ease,
+    transform 0.2s ease;
+}
+
+.archive-back-link:hover {
+  color: var(--highlight);
+  border-color: var(--highlight);
+  transform: translateX(-2px);
+}
+
+.archive-count-text {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--ink-soft);
 }
