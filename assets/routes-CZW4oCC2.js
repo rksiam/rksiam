@@ -1,1 +1,0 @@
-import{p as e}from"./portfolio-context-DYDArZtV.js";import{t}from"./portfolio-view-BGCgc4iQ.js";var n=e(),r=()=>(0,n.jsx)(t,{});export{r as component};
