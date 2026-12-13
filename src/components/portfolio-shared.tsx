@@ -286,11 +286,13 @@ export function FullscreenLightbox({
   onClose,
   onPrev,
   onNext,
+  onSelectIndex,
 }: {
   lightbox: { title: string; images: GalleryImageItem[]; index: number } | null;
   onClose: () => void;
   onPrev: () => void;
   onNext: () => void;
+  onSelectIndex?: (index: number) => void;
 }) {
   const [isDescExpanded, setIsDescExpanded] = useState(false);
   const [isDescOverflowing, setIsDescOverflowing] = useState(true);
@@ -340,9 +342,7 @@ export function FullscreenLightbox({
   if (!lightbox || !currentItem) return null;
 
   const hasMultiple = lightbox.images.length > 1;
-  const headerTitle = currentItem.title
-    ? `${lightbox.title} — ${currentItem.title}`
-    : lightbox.title;
+  const headerTitle = lightbox.title;
   const canToggleExpand = isDescOverflowing || isDescExpanded;
 
   return createPortal(
@@ -379,117 +379,155 @@ export function FullscreenLightbox({
         </button>
       </div>
 
-      <div className="lightbox-main-stage" onClick={(e) => e.stopPropagation()}>
-        {hasMultiple && (
-          <button
-            className="lightbox-nav-btn prev"
-            onClick={(e) => {
-              e.stopPropagation();
-              onPrev();
-            }}
-            aria-label="Previous image (Left arrow)"
-            title="Previous image (←)"
-          >
-            <ChevronLeft size={24} />
-          </button>
-        )}
+      <div
+        className="lightbox-main-stage flex flex-col items-center justify-center"
+        onClick={(e) => e.stopPropagation()}
+      >
+        <div className="relative flex items-center justify-center w-full flex-1">
+          {hasMultiple && (
+            <button
+              className="lightbox-nav-btn prev"
+              onClick={(e) => {
+                e.stopPropagation();
+                onPrev();
+              }}
+              aria-label="Previous image (Left arrow)"
+              title="Previous image (←)"
+            >
+              <ChevronLeft size={24} />
+            </button>
+          )}
 
-        <div className="lightbox-image-wrap">
-          <div className="relative inline-block max-h-[76vh] max-w-[85vw] rounded-lg overflow-hidden shadow-2xl border border-white/15">
-            <DecoyProtectedImage
-              src={currentItem.url}
-              alt={currentItem.title || `${lightbox.title} - ${lightbox.index + 1}`}
-              className={`max-h-[76vh] max-w-[85vw] overflow-hidden transition-all duration-300 ${
-                isDescExpanded ? "blur-sm brightness-75 scale-[1.01]" : "blur-0"
-              }`}
-              imgClassName="max-h-[76vh] max-w-[85vw] w-auto h-auto object-contain block"
-            />
-
-            {currentItem.description && (
-              <div
-                className={`absolute inset-x-0 bottom-0 z-30 transition-all duration-300 select-none ${
-                  canToggleExpand ? "cursor-pointer" : "cursor-default"
-                } ${
-                  isDescExpanded
-                    ? "max-h-[75%] bg-black/80 backdrop-blur-md p-4 overflow-y-auto border-t border-white/20"
-                    : "bg-gradient-to-t from-black/92 via-black/65 to-transparent p-3 pt-6"
+          <div className="lightbox-image-wrap">
+            <div className="relative inline-block max-h-[66vh] max-w-[85vw] rounded-lg overflow-hidden shadow-2xl border border-white/15">
+              <DecoyProtectedImage
+                src={currentItem.url}
+                alt={currentItem.title || `${lightbox.title} - ${lightbox.index + 1}`}
+                className={`max-h-[66vh] max-w-[85vw] overflow-hidden transition-all duration-300 ${
+                  isDescExpanded ? "blur-sm brightness-75 scale-[1.01]" : "blur-0"
                 }`}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  if (canToggleExpand) {
-                    setIsDescExpanded((prev) => !prev);
-                  }
-                }}
-                role={canToggleExpand ? "button" : undefined}
-                tabIndex={canToggleExpand ? 0 : undefined}
-                onKeyDown={(e) => {
-                  if (canToggleExpand && (e.key === "Enter" || e.key === " ")) {
-                    e.preventDefault();
-                    e.stopPropagation();
-                    setIsDescExpanded((prev) => !prev);
-                  }
-                }}
-                aria-expanded={canToggleExpand ? isDescExpanded : undefined}
-                title={
-                  canToggleExpand
-                    ? isDescExpanded
-                      ? "Click text to retract"
-                      : "Click text to expand"
-                    : undefined
-                }
-              >
-                <p
-                  ref={measureRef}
-                  aria-hidden="true"
-                  className="invisible absolute inset-x-3 top-0 text-[13px] leading-[20px] pointer-events-none"
-                >
-                  {currentItem.description}
-                </p>
+                imgClassName="max-h-[66vh] max-w-[85vw] w-auto h-auto object-contain block"
+              />
 
-                {isDescExpanded ? (
-                  <div className="space-y-2 text-left">
-                    <p className="text-white text-[13px] leading-relaxed whitespace-pre-wrap drop-shadow-md">
-                      {currentItem.description}
-                    </p>
-                    <div className="flex justify-end pt-1">
-                      <span className="text-xs text-amber-400 font-semibold hover:underline inline-flex items-center gap-1">
-                        See less ▴
-                      </span>
-                    </div>
-                  </div>
-                ) : (
-                  <div className="lightbox-desc-clamped text-white/95 drop-shadow-md">
-                    {isDescOverflowing && (
-                      <>
-                        <span className="lightbox-desc-spacer" aria-hidden="true" />
-                        <span className="lightbox-see-more-inline text-xs">
-                          <span className="text-white/75 mr-1">...</span>
-                          <span className="text-amber-400 font-semibold hover:underline">
-                            See more ▾
-                          </span>
+              {currentItem.description && (
+                <div
+                  className={`absolute inset-x-0 bottom-0 z-30 transition-all duration-300 select-none ${
+                    canToggleExpand ? "cursor-pointer" : "cursor-default"
+                  } ${
+                    isDescExpanded
+                      ? "max-h-[75%] bg-black/80 backdrop-blur-md p-4 overflow-y-auto border-t border-white/20"
+                      : "bg-gradient-to-t from-black/92 via-black/65 to-transparent p-3 pt-6"
+                  }`}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (canToggleExpand) {
+                      setIsDescExpanded((prev) => !prev);
+                    }
+                  }}
+                  role={canToggleExpand ? "button" : undefined}
+                  tabIndex={canToggleExpand ? 0 : undefined}
+                  onKeyDown={(e) => {
+                    if (canToggleExpand && (e.key === "Enter" || e.key === " ")) {
+                      e.preventDefault();
+                      e.stopPropagation();
+                      setIsDescExpanded((prev) => !prev);
+                    }
+                  }}
+                  aria-expanded={canToggleExpand ? isDescExpanded : undefined}
+                  title={
+                    canToggleExpand
+                      ? isDescExpanded
+                        ? "Click text to retract"
+                        : "Click text to expand"
+                      : undefined
+                  }
+                >
+                  <p
+                    ref={measureRef}
+                    aria-hidden="true"
+                    className="invisible absolute inset-x-3 top-0 text-[13px] leading-[20px] pointer-events-none"
+                  >
+                    {currentItem.description}
+                  </p>
+
+                  {isDescExpanded ? (
+                    <div className="space-y-2 text-left">
+                      <p className="text-white text-[13px] leading-relaxed whitespace-pre-wrap drop-shadow-md">
+                        {currentItem.description}
+                      </p>
+                      <div className="flex justify-end pt-1">
+                        <span className="text-xs text-orange-400 font-semibold hover:underline inline-flex items-center gap-1">
+                          See less ▴
                         </span>
-                      </>
-                    )}
-                    <span>{currentItem.description}</span>
-                  </div>
-                )}
-              </div>
-            )}
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="lightbox-desc-clamped text-white/95 drop-shadow-md">
+                      {isDescOverflowing && (
+                        <>
+                          <span className="lightbox-desc-spacer" aria-hidden="true" />
+                          <span className="text-xs">
+                            <span className="text-white/75 mr-1">...</span>
+                            <span className="text-orange-400 font-semibold hover:underline">
+                              See more ▾
+                            </span>
+                          </span>
+                        </>
+                      )}
+                      <span>{currentItem.description}</span>
+                    </div>
+                  )}
+                </div>
+              )}
+            </div>
           </div>
+
+          {hasMultiple && (
+            <button
+              className="lightbox-nav-btn next"
+              onClick={(e) => {
+                e.stopPropagation();
+                onNext();
+              }}
+              aria-label="Next image (Right arrow)"
+              title="Next image (→)"
+            >
+              <ChevronRight size={24} />
+            </button>
+          )}
         </div>
 
         {hasMultiple && (
-          <button
-            className="lightbox-nav-btn next"
-            onClick={(e) => {
-              e.stopPropagation();
-              onNext();
-            }}
-            aria-label="Next image (Right arrow)"
-            title="Next image (→)"
+          <div
+            className="lightbox-filmstrip-tray mt-4 flex items-center gap-2 overflow-x-auto max-w-[90vw] p-2 bg-black/70 backdrop-blur-md rounded-xl border border-white/15 z-40"
+            onClick={(e) => e.stopPropagation()}
           >
-            <ChevronRight size={24} />
-          </button>
+            {lightbox.images.map((img, idx) => {
+              const isActive = idx === lightbox.index;
+              return (
+                <button
+                  key={idx}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    if (onSelectIndex) onSelectIndex(idx);
+                  }}
+                  className={`relative w-14 h-14 sm:w-16 sm:h-16 rounded-lg overflow-hidden shrink-0 transition-all duration-200 ${
+                    isActive
+                      ? "border-2 border-orange-500 scale-105 shadow-lg shadow-orange-500/20 ring-2 ring-orange-500/30"
+                      : "border border-white/20 opacity-60 hover:opacity-100 hover:border-white/50"
+                  }`}
+                  title={img.title || `Image ${idx + 1}`}
+                  aria-label={`Jump to image ${idx + 1}`}
+                >
+                  <img
+                    src={img.url}
+                    alt={img.title || `Thumbnail ${idx + 1}`}
+                    className="w-full h-full object-cover"
+                  />
+                </button>
+              );
+            })}
+          </div>
         )}
       </div>
     </div>,
@@ -1422,6 +1460,11 @@ export function PortfolioModals({
         onClose={() => setActiveLightbox(null)}
         onPrev={handleLightboxPrev}
         onNext={handleLightboxNext}
+        onSelectIndex={(idx) => {
+          if (activeLightbox) {
+            setActiveLightbox({ ...activeLightbox, index: idx });
+          }
+        }}
       />
 
       <ContentManagerDialog />

@@ -2223,9 +2223,9 @@
 }
 
 .lightbox-close-btn {
-  background: oklch(1 1 1 / 10%);
-  color: oklch(1 1 1);
-  border: 1px solid oklch(1 1 1 / 15%);
+  background: rgba(249, 115, 22, 0.12);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.35);
   border-radius: 9999px;
   width: 38px;
   height: 38px;
@@ -2235,11 +2235,14 @@
   cursor: pointer;
   transition:
     background 0.2s,
-    transform 0.2s;
+    transform 0.2s,
+    border-color 0.2s;
 }
 
 .lightbox-close-btn:hover {
-  background: oklch(1 1 1 / 20%);
+  background: rgba(249, 115, 22, 0.25);
+  color: #ffffff;
+  border-color: #f97316;
   transform: scale(1.05);
 }
 
@@ -2273,9 +2276,9 @@
   top: 50%;
   transform: translateY(-50%);
   z-index: 45;
-  background: oklch(0.12 0.015 250 / 85%);
-  color: oklch(0.96 0 0);
-  border: 1px solid oklch(1 1 1 / 20%);
+  background: rgba(15, 23, 42, 0.85);
+  color: #fb923c;
+  border: 1px solid rgba(249, 115, 22, 0.4);
   border-radius: 9999px;
   width: 48px;
   height: 48px;
@@ -2287,13 +2290,14 @@
   transition:
     background 0.2s,
     transform 0.2s,
-    border-color 0.2s;
+    border-color 0.2s,
+    color 0.2s;
 }
 
 .lightbox-nav-btn:hover {
-  background: var(--highlight);
-  color: var(--deep);
-  border-color: var(--highlight);
+  background: rgba(249, 115, 22, 0.25);
+  color: #ffffff;
+  border-color: #f97316;
   transform: translateY(-50%) scale(1.08);
 }
 
