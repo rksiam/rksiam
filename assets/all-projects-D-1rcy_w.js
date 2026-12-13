@@ -1,0 +1,1 @@
+import{p as e}from"./portfolio-context-DYDArZtV.js";import{t}from"./index-BjqTN-vI.js";import{t as n}from"./portfolio-archive-view-BSKor0vN.js";var r=e();function i(){let{filter:e}=t.useSearch();return(0,r.jsx)(n,{kind:`project`,initialFilter:e||`All`})}export{i as component};
