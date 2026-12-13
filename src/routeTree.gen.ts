@@ -10,33 +10,81 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as AchievementsRouteImport } from './routes/achievements'
+import { Route as AllAchievementsRouteImport } from './routes/all-achievements'
+import { Route as AllProjectsRouteImport } from './routes/all-projects'
+import { Route as ProjectsRouteImport } from './routes/projects'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AchievementsRoute = AchievementsRouteImport.update({
+  id: '/achievements',
+  path: '/achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllAchievementsRoute = AllAchievementsRouteImport.update({
+  id: '/all-achievements',
+  path: '/all-achievements',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AllProjectsRoute = AllProjectsRouteImport.update({
+  id: '/all-projects',
+  path: '/all-projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ProjectsRoute = ProjectsRouteImport.update({
+  id: '/projects',
+  path: '/projects',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/all-achievements': typeof AllAchievementsRoute
+  '/all-projects': typeof AllProjectsRoute
+  '/projects': typeof ProjectsRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/all-achievements': typeof AllAchievementsRoute
+  '/all-projects': typeof AllProjectsRoute
+  '/projects': typeof ProjectsRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/achievements': typeof AchievementsRoute
+  '/all-achievements': typeof AllAchievementsRoute
+  '/all-projects': typeof AllProjectsRoute
+  '/projects': typeof ProjectsRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/'
+  fullPaths:
+    '/' | '/achievements' | '/all-achievements' | '/all-projects' | '/projects'
   fileRoutesByTo: FileRoutesByTo
-  to: '/'
-  id: '__root__' | '/'
+  to:
+    '/' | '/achievements' | '/all-achievements' | '/all-projects' | '/projects'
+  id:
+    | '__root__'
+    | '/'
+    | '/achievements'
+    | '/all-achievements'
+    | '/all-projects'
+    | '/projects'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  AchievementsRoute: typeof AchievementsRoute
+  AllAchievementsRoute: typeof AllAchievementsRoute
+  AllProjectsRoute: typeof AllProjectsRoute
+  ProjectsRoute: typeof ProjectsRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -48,11 +96,43 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/achievements': {
+      id: '/achievements'
+      path: '/achievements'
+      fullPath: '/achievements'
+      preLoaderRoute: typeof AchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all-achievements': {
+      id: '/all-achievements'
+      path: '/all-achievements'
+      fullPath: '/all-achievements'
+      preLoaderRoute: typeof AllAchievementsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/all-projects': {
+      id: '/all-projects'
+      path: '/all-projects'
+      fullPath: '/all-projects'
+      preLoaderRoute: typeof AllProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/projects': {
+      id: '/projects'
+      path: '/projects'
+      fullPath: '/projects'
+      preLoaderRoute: typeof ProjectsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  AchievementsRoute: AchievementsRoute,
+  AllAchievementsRoute: AllAchievementsRoute,
+  AllProjectsRoute: AllProjectsRoute,
+  ProjectsRoute: ProjectsRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
